@@ -1,0 +1,16 @@
+{
+  "scoped_initial": {
+    "commitment_mw": "88.000",
+    "changed_sites": ["alpha", "beta", "gamma"],
+    "held_sites": ["delta"]
+  },
+  "atomic_initial": {
+    "commitment_mw": "100.000",
+    "instruction_issued": false,
+    "held_sites": ["delta"]
+  },
+  "after_delta_completion": {
+    "scoped_increment_mw": "85.000",
+    "atomic_single_instruction_mw": "85.000"
+  }
+}

@@ -1,0 +1,8 @@
+services:
+  app:
+    build: .
+    ports:
+      - "24420:24420"
+    environment:
+      WINDMERGE_PORT: "24420"
+    command: ["python3", "-m", "windmerge", "serve", "--db", "/tmp/windmerge.sqlite3", "--host", "0.0.0.0", "--port", "24420"]

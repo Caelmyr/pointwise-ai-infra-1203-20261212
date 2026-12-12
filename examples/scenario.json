@@ -1,0 +1,31 @@
+{
+  "window_id": "north-20261213-0600",
+  "generation": "v1",
+  "strategy": "scoped",
+  "baseline_mw": "100",
+  "applied_sites": [],
+  "expected_intervals": {
+    "alpha": ["2026-12-13T05:00:00Z", "2026-12-13T05:15:00Z", "2026-12-13T05:30:00Z", "2026-12-13T05:45:00Z"],
+    "beta": ["2026-12-13T05:00:00Z", "2026-12-13T05:15:00Z", "2026-12-13T05:30:00Z", "2026-12-13T05:45:00Z"],
+    "gamma": ["2026-12-13T05:00:00Z", "2026-12-13T05:15:00Z", "2026-12-13T05:30:00Z", "2026-12-13T05:45:00Z"],
+    "delta": ["2026-12-13T05:00:00Z", "2026-12-13T05:15:00Z", "2026-12-13T05:30:00Z", "2026-12-13T05:45:00Z"]
+  },
+  "rows": [
+    {"site_id":"alpha","window_id":"north-20261213-0600","interval_start":"2026-12-13T05:00:00Z","interval_end":"2026-12-13T05:15:00Z","forecast_mw":"40 MW","observed_mw":"38 MW","weight_minutes":15,"revision":1,"source":"station-a"},
+    {"site_id":"alpha","window_id":"north-20261213-0600","interval_start":"2026-12-13T05:15:00Z","interval_end":"2026-12-13T05:30:00Z","forecast_mw":"42 MW","observed_mw":"40 MW","weight_minutes":15,"revision":1,"source":"station-a"},
+    {"site_id":"alpha","window_id":"north-20261213-0600","interval_start":"2026-12-13T05:30:00Z","interval_end":"2026-12-13T05:45:00Z","forecast_mw":"44 MW","observed_mw":"42 MW","weight_minutes":15,"revision":1,"source":"station-a"},
+    {"site_id":"alpha","window_id":"north-20261213-0600","interval_start":"2026-12-13T05:45:00Z","interval_end":"2026-12-13T06:00:00Z","forecast_mw":"45 MW","observed_mw":"43 MW","weight_minutes":15,"revision":1,"source":"station-a"},
+    {"site_id":"beta","window_id":"north-20261213-0600","interval_start":"2026-12-13T05:00:00Z","interval_end":"2026-12-13T05:15:00Z","forecast_mw":"30 MW","observed_mw":"26 MW","weight_minutes":15,"revision":1,"source":"station-a"},
+    {"site_id":"beta","window_id":"north-20261213-0600","interval_start":"2026-12-13T05:15:00Z","interval_end":"2026-12-13T05:30:00Z","forecast_mw":"32 MW","observed_mw":"28 MW","weight_minutes":15,"revision":1,"source":"station-a"},
+    {"site_id":"beta","window_id":"north-20261213-0600","interval_start":"2026-12-13T05:30:00Z","interval_end":"2026-12-13T05:45:00Z","forecast_mw":"34 MW","observed_mw":"30 MW","weight_minutes":15,"revision":1,"source":"station-a"},
+    {"site_id":"beta","window_id":"north-20261213-0600","interval_start":"2026-12-13T05:45:00Z","interval_end":"2026-12-13T06:00:00Z","forecast_mw":"35 MW","observed_mw":"31 MW","weight_minutes":15,"revision":1,"source":"station-a"},
+    {"site_id":"gamma","window_id":"north-20261213-0600","interval_start":"2026-12-13T05:00:00Z","interval_end":"2026-12-13T05:15:00Z","forecast_mw":"20 MW","observed_mw":"14 MW","weight_minutes":15,"revision":1,"source":"station-a"},
+    {"site_id":"gamma","window_id":"north-20261213-0600","interval_start":"2026-12-13T05:15:00Z","interval_end":"2026-12-13T05:30:00Z","forecast_mw":"22 MW","observed_mw":"16 MW","weight_minutes":15,"revision":1,"source":"station-a"},
+    {"site_id":"gamma","window_id":"north-20261213-0600","interval_start":"2026-12-13T05:30:00Z","interval_end":"2026-12-13T05:45:00Z","forecast_mw":"24 MW","observed_mw":"18 MW","weight_minutes":15,"revision":1,"source":"station-a"},
+    {"site_id":"gamma","window_id":"north-20261213-0600","interval_start":"2026-12-13T05:45:00Z","interval_end":"2026-12-13T06:00:00Z","forecast_mw":"25 MW","observed_mw":"19 MW","weight_minutes":15,"revision":1,"source":"station-a"},
+    {"site_id":"delta","window_id":"north-20261213-0600","interval_start":"2026-12-13T05:00:00Z","interval_end":"2026-12-13T05:15:00Z","forecast_mw":"18 MW","observed_mw":"15 MW","weight_minutes":15,"revision":1,"source":"station-a"},
+    {"site_id":"delta","window_id":"north-20261213-0600","interval_start":"2026-12-13T05:15:00Z","interval_end":"2026-12-13T05:30:00Z","forecast_mw":"19 MW","observed_mw":"16 MW","weight_minutes":15,"revision":1,"source":"station-a"},
+    {"site_id":"delta","window_id":"north-20261213-0600","interval_start":"2026-12-13T05:30:00Z","interval_end":"2026-12-13T05:45:00Z","forecast_mw":"20 MW","observed_mw":"17 MW","weight_minutes":15,"revision":1,"source":"station-a"},
+    {"site_id":"delta","window_id":"north-20261213-0600","interval_start":"2026-12-13T05:45:00Z","interval_end":"2026-12-13T06:00:00Z","forecast_mw":"21 MW","observed_mw":null,"weight_minutes":15,"revision":1,"source":"station-a"}
+  ]
+}
