@@ -9,6 +9,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from .app import WindDispatchApplication
+from .forecast_intake import IntakeFailure
 
 
 SUBMIT_PATH = re.compile(r"^/api/dispatch/([^/]+)/submit$")
@@ -21,6 +22,7 @@ def routes() -> list[dict[str, str]]:
         {"method": "GET", "path": "/healthz", "purpose": "health"},
         {"method": "GET", "path": "/routes", "purpose": "route catalog"},
         {"method": "GET", "path": "/api/state", "purpose": "grid commitment state"},
+        {"method": "GET", "path": "/api/versions", "purpose": "list rule generations"},
         {"method": "POST", "path": "/api/versions", "purpose": "register rule version"},
         {"method": "POST", "path": "/api/versions/{id}/activate", "purpose": "activate or roll back"},
         {"method": "POST", "path": "/api/dispatch/plan", "purpose": "merge shards and create plan"},
@@ -65,6 +67,11 @@ def make_handler(application: WindDispatchApplication) -> type[BaseHTTPRequestHa
                 if parsed.path == "/routes":
                     self.send_json(HTTPStatus.OK, {"routes": routes()})
                     return
+                if parsed.path == "/api/versions":
+                    self.send_json(
+                        HTTPStatus.OK, {"versions": application.versions()}
+                    )
+                    return
                 if parsed.path == "/api/state":
                     window = parse_qs(parsed.query).get("window_id", [""])[0]
                     self.send_json(HTTPStatus.OK, application.state(window))
@@ -78,6 +85,8 @@ def make_handler(application: WindDispatchApplication) -> type[BaseHTTPRequestHa
                 self.send_json(HTTPStatus.NOT_FOUND, {"error": "not_found"})
             except KeyError:
                 self.send_json(HTTPStatus.NOT_FOUND, {"error": "not_found"})
+            except IntakeFailure as exc:
+                self.send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
             except Exception as exc:
                 self.send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
 
@@ -127,6 +136,7 @@ def make_handler(application: WindDispatchApplication) -> type[BaseHTTPRequestHa
                         Decimal(str(body.get("baseline_mw", "0"))),
                         expected,
                         tuple(body.get("applied_sites", [])),
+                        Decimal(str(body.get("reserve_floor_mw", "0"))),
                     )
                     self.send_json(HTTPStatus.CREATED, result)
                     return
@@ -140,6 +150,8 @@ def make_handler(application: WindDispatchApplication) -> type[BaseHTTPRequestHa
                 self.send_json(HTTPStatus.NOT_FOUND, {"error": "not_found"})
             except KeyError:
                 self.send_json(HTTPStatus.NOT_FOUND, {"error": "not_found"})
+            except IntakeFailure as exc:
+                self.send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
             except Exception as exc:
                 self.send_json(HTTPStatus.CONFLICT, {"error": str(exc)})
 

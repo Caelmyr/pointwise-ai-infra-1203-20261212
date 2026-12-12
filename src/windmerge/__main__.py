@@ -6,6 +6,11 @@ import os
 import tempfile
 from pathlib import Path
 
+from .acceptance import (
+    double_deduction_control,
+    run_full_acceptance,
+    zero_fill_control,
+)
 from .app import WindDispatchApplication
 from .http_api import serve
 
@@ -23,6 +28,12 @@ def parser() -> argparse.ArgumentParser:
     bench.add_argument("--items", type=int, default=2000)
     fuzz = commands.add_parser("fuzz", help="replay shuffled and chunked shards")
     fuzz.add_argument("--iterations", type=int, default=40)
+    accept = commands.add_parser(
+        "accept", help="run the full A/B/C acceptance record and negative controls"
+    )
+    accept.add_argument(
+        "--db", default="", help="SQLite path for the restart read-back stage"
+    )
     serve_command = commands.add_parser("serve", help="start HTTP service")
     serve_command.add_argument("--db", default="var/windmerge.sqlite3")
     serve_command.add_argument("--host", default="127.0.0.1")
@@ -43,6 +54,16 @@ def main(argv: list[str] | None = None) -> int:
             result = app.probe().fuzz(args.iterations)
             output(result.as_dict())
         return 0 if result.passed else 1
+    if args.command == "accept":
+        with tempfile.TemporaryDirectory(prefix="windmerge-accept-") as directory:
+            database = args.db or str(Path(directory) / "accept.sqlite3")
+            record = run_full_acceptance(database)
+            record["negative_controls"] = {
+                "double_deduction": double_deduction_control(),
+                "zero_fill": zero_fill_control(),
+            }
+            output(record)
+        return 0 if record["passed"] else 1
     if args.command == "serve":
         with WindDispatchApplication(args.db) as app:
             app.bootstrap("v1")

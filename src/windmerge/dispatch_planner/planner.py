@@ -157,12 +157,14 @@ class DispatchPlanner:
         baseline_mw: Decimal,
         strategy: str,
         applied_sites: tuple[str, ...] = (),
+        reserve_floor_mw: Decimal = Decimal(0),
     ) -> DispatchPlan:
         base = plan_dispatch(
             readiness,
             baseline_mw,
             strategy,
             applied_sites=applied_sites,
+            reserve_floor_mw=reserve_floor_mw,
         )
         return with_generation(base, generation)
 

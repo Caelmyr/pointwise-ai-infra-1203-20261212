@@ -25,8 +25,10 @@ class GridHandoff:
             raise HandoffFailure(f"plan state {plan.state} cannot be dispatched")
         try:
             stored, created = self.ledger.record_dispatch(plan)
-        except (LedgerConflict, StaleGeneration) as exc:
-            raise HandoffFailure(str(exc)) from exc
+        except StaleGeneration as exc:
+            raise HandoffFailure(f"stale_generation:{exc}") from exc
+        except LedgerConflict as exc:
+            raise HandoffFailure(f"ledger_conflict:{exc}") from exc
         return HandoffReceipt(
             instruction_id=stored.instruction_id,
             plan_id=stored.plan_id,

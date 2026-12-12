@@ -284,6 +284,33 @@ class DispatchLedger:
             ).fetchall()
         return tuple(self._dispatch(row) for row in rows)
 
+    def applied_sites(self, window_id: str) -> tuple[str, ...]:
+        """Authoritative set of sites already covered by *issued* instructions.
+
+        Derived from the real grid history, never from caller input. Replaying
+        the same plan returns the same instruction row, so a resend cannot add
+        a site twice.
+        """
+        applied: set[str] = set()
+        for item in self.instructions_for_window(window_id):
+            payload = json.loads(item.payload)
+            applied.update(str(adj["site_id"]) for adj in payload["adjustments"])
+        return tuple(sorted(applied))
+
+    def list_versions(self) -> tuple[RuleVersion, ...]:
+        with self._guard:
+            rows = self._db.execute(
+                "SELECT * FROM rule_versions ORDER BY rowid"
+            ).fetchall()
+        return tuple(self._version(row) for row in rows)
+
+    def has_window(self, window_id: str) -> bool:
+        with self._guard:
+            row = self._db.execute(
+                "SELECT 1 FROM grid_windows WHERE window_id = ?", (window_id,)
+            ).fetchone()
+        return row is not None
+
     @staticmethod
     def _version(row: sqlite3.Row) -> RuleVersion:
         return RuleVersion(

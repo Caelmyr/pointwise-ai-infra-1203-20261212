@@ -19,6 +19,12 @@
 ```
 
 调用者必须给出期望时段。每个站点的有效区间必须与期望集合完全一致，不能以零补齐缺槽。
+空 `rows`、空 `expected_intervals` 或没有任何分片落在目标窗口时，接口返回可定位的
+`empty_input` / `empty_expected_window` 错误，不会生成看似正常的零修正计划。
+
+请求可携带 `reserve_floor_mw`（默认 `"0"`）；目标承诺低于该备用底线时计划拒绝签发。
+请求中的 `applied_sites` 不是可信输入：服务端只从该窗口已落库的电网指令历史推导已应用
+站点，调用者多填的站点会出现在响应 `applied_sites.ignored_unverified` 中并被忽略。
 
 ## 站点状态
 
@@ -31,7 +37,12 @@
 
 ## 策略
 
-`scoped` 只签发就绪且尚未应用的站点动作。`atomic` 只有在区域内所有站点就绪时才签发，否则返回 `held_atomic` 且计划不改变承诺。应用过的站点通过 `applied_sites` 排除，迟到分片只形成增量动作。
+`scoped` 只签发就绪且尚未应用的站点动作。`atomic` 只有在区域内所有站点就绪时才签发，否则返回 `held_atomic` 且计划不改变承诺。已应用站点由电网指令历史权威推导（不接受调用者声明），迟到分片只形成增量动作。
+
+接入层还会返回非阻断 `notices`：`duplicate_ignored`（等值重送已幂等吸收）与
+`timezone_style_mixed`（同站混用 UTC 偏移，已归一到 UTC）。阻断类 `problems` 包括
+`invalid_slice`（坏必填行，含站点与字段）、`same_revision_conflict`、`revision_gap`、
+`unexpected_window`（窗口外分片，按站点隔离）。
 
 ## 计划与下发
 
@@ -54,6 +65,9 @@
 | `not_dispatchable` | 原子等待或无变化计划不能下发 |
 | `plan_mismatch` | 提交计划与持久化计划不一致 |
 | `missing_record` | 窗口、计划或回执不存在 |
+| `empty_input` / `empty_expected_window` | 没有分片或期望时窗为空，无法归约 |
+| `unexpected_window` | 分片属于其他窗口，已按站点隔离 |
+| `same_revision_conflict` | 同站点同时段同来源同修订异值，站点留置 |
 
 ## 持久化
 

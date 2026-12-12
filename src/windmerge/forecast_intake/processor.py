@@ -52,6 +52,19 @@ def parse_instant(value: Any, field_name: str) -> datetime:
     return moment.astimezone(timezone.utc)
 
 
+def _offset_minutes(value: Any) -> int:
+    """Report the source-side UTC offset so mixed time-zone styles are visible."""
+    token = _plain(value)
+    candidate = token[:-1] + "+00:00" if token.endswith("Z") else token
+    try:
+        moment = datetime.fromisoformat(candidate)
+    except ValueError:
+        return 0
+    if moment.tzinfo is None or moment.utcoffset() is None:
+        return 0
+    return int(moment.utcoffset().total_seconds() // 60)
+
+
 def canonical_instant(value: Any, field_name: str) -> str:
     return parse_instant(value, field_name).isoformat(timespec="seconds").replace(
         "+00:00", "Z"
@@ -94,6 +107,7 @@ def parse_slice(row: dict[str, Any]) -> ForecastSlice:
         weight_minutes=weight,
         revision=revision,
         source=source,
+        tz_offset_minutes=_offset_minutes(row.get("interval_start")),
     )
 
 
@@ -108,17 +122,24 @@ def _payload(slice_row: ForecastSlice) -> tuple[object, ...]:
 
 def reconcile_revisions(
     rows: Iterable[ForecastSlice],
-) -> tuple[tuple[ForecastSlice, ...], tuple[tuple[str, str], ...]]:
+) -> tuple[
+    tuple[ForecastSlice, ...],
+    tuple[tuple[str, str], ...],
+    tuple[tuple[str, str], ...],
+]:
     buckets: dict[tuple[str, str, str, str], list[ForecastSlice]] = {}
     for row in rows:
         buckets.setdefault(row.shard_key(), []).append(row)
     selected: list[ForecastSlice] = []
     problems: list[tuple[str, str]] = []
+    notices: list[tuple[str, str]] = []
     for key, versions in sorted(buckets.items()):
         versions.sort(key=lambda item: item.revision, reverse=True)
         highest = versions[0]
         same_revision = [item for item in versions if item.revision == highest.revision]
         distinct_payloads = {_payload(item) for item in same_revision}
+        if len(versions) > 1 and len(distinct_payloads) == 1:
+            notices.append(("/".join(key), "duplicate_ignored"))
         if len(distinct_payloads) > 1:
             problems.append(("/".join(key), "same_revision_conflict"))
             continue
@@ -135,13 +156,18 @@ def reconcile_revisions(
             item.source,
         )
     )
-    return tuple(selected), tuple(sorted(set(problems)))
+    return (
+        tuple(selected),
+        tuple(sorted(set(problems))),
+        tuple(sorted(set(notices))),
+    )
 
 
 class ForecastIntake:
     def process(self, rows: Iterable[dict[str, Any]]) -> IntakeBatch:
         parsed: list[ForecastSlice] = []
         problems: list[IntakeProblem] = []
+        notices: list[IntakeProblem] = []
         seen = 0
         for seen, row in enumerate(rows, 1):
             try:
@@ -155,7 +181,7 @@ class ForecastIntake:
                         str(exc),
                     )
                 )
-        accepted, revision_problems = reconcile_revisions(parsed)
+        accepted, revision_problems, revision_notices = reconcile_revisions(parsed)
         for offset, (identity, code) in enumerate(revision_problems, 1):
             site = identity.split("/", 1)[0]
             problems.append(
@@ -166,7 +192,41 @@ class ForecastIntake:
                     f"conflicting shard {identity}",
                 )
             )
-        return IntakeBatch(accepted, tuple(problems), seen)
+        for offset, (identity, code) in enumerate(revision_notices, 1):
+            site = identity.split("/", 1)[0]
+            notices.append(
+                IntakeProblem(
+                    seen + offset,
+                    site,
+                    code,
+                    f"idempotent resend for {identity}",
+                )
+            )
+        # Time-zone styles are normalized to UTC for alignment; mixing styles on
+        # one site remains an explicit, site-scoped notice rather than silent.
+        # Look at every parsed row so a resend expressed in another offset is
+        # still detected even when revision reconciliation drops the duplicate.
+        offsets_by_site: dict[str, set[int]] = {}
+        for item in parsed:
+            offsets_by_site.setdefault(item.site_id, set()).add(
+                item.tz_offset_minutes
+            )
+        for site_id in sorted(offsets_by_site):
+            if len(offsets_by_site[site_id]) > 1:
+                notices.append(
+                    IntakeProblem(
+                        0,
+                        site_id,
+                        "timezone_style_mixed",
+                        "source rows used multiple UTC offsets; normalized to UTC",
+                    )
+                )
+        return IntakeBatch(
+            slices=tuple(accepted),
+            problems=tuple(problems),
+            seen_rows=seen,
+            notices=tuple(notices),
+        )
 
     def group_by_site(
         self, batch: IntakeBatch
